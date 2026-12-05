@@ -26,3 +26,8 @@ ignore = [
     "BLE001", # Catching blind Exception (Keeps the script simple)
     "DTZ007", # Naive datetime construction
 ]
+
+[dependency-groups]
+dev = [
+    "ruff>=0.17.6",
+]
