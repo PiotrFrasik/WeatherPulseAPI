@@ -1,6 +1,6 @@
 services:
   db:
-    image: postgres:15
+    image: postgres:18
     environment:
       - POSTGRES_DB=weather_db
       - POSTGRES_USER=weather_user
@@ -8,7 +8,8 @@ services:
     ports:
       - "5433:5432"
     volumes:
-      - postgres_data:/var/lib/postgresql/data
+      # Postgres 18+ keeps data in /var/lib/postgresql/18/docker, so the volume mounts the parent directory
+      - postgres18_data:/var/lib/postgresql
 
   redis:
     image: redis:7-alpine
@@ -52,4 +53,4 @@ services:
       - redis
 
 volumes:
-  postgres_data:
+  postgres18_data:
