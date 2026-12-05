@@ -4,20 +4,19 @@ from django.db import migrations, models
 
 
 class Migration(migrations.Migration):
-
     dependencies = [
-        ('weather', '0001_initial'),
+        ("weather", "0001_initial"),
     ]
 
     operations = [
         migrations.AlterField(
-            model_name='station',
-            name='latitude',
+            model_name="station",
+            name="latitude",
             field=models.FloatField(blank=True, null=True),
         ),
         migrations.AlterField(
-            model_name='station',
-            name='longitude',
+            model_name="station",
+            name="longitude",
             field=models.FloatField(blank=True, null=True),
         ),
     ]

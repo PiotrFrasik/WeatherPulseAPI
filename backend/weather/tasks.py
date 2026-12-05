@@ -15,4 +15,4 @@ logger = logging.getLogger(__name__)
 def download_weather_data_task():
     """Celery task for downloading weather data from IMGW with exponential backoff retries."""
     logger.info("Executing download_weather_data_task...")
-    call_command('fetch_weather')
+    call_command("fetch_weather")
