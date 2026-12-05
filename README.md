@@ -24,8 +24,9 @@ WeatherPulseAPI is a Django-based REST API that periodically aggregates real-tim
    docker compose up -d
    ```
 
-4. **Virtual Environment**:
+4. **Virtual Environment** (the Django project lives in `backend/`; run the next steps there):
    ```bash
+   cd backend
    python -m venv venv
    pip install -r requirements.lock
    ```
@@ -58,6 +59,7 @@ WeatherPulseAPI is a Django-based REST API that periodically aggregates real-tim
 ## Running Tests
 
 ```bash
+cd backend
 python manage.py test weather
 ```
 

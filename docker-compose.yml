@@ -16,7 +16,7 @@ services:
       - "6379:6379"
 
   web:
-    build: .
+    build: ./backend
     command: gunicorn core.wsgi:application --bind 0.0.0.0:8000 --workers 3
     ports:
       - "8002:8000"
@@ -35,7 +35,7 @@ services:
       - redis
 
   celery_worker:
-    build: .
+    build: ./backend
     command: celery -A core worker -l info
     environment:
       - DEBUG=True
