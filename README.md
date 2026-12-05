@@ -24,22 +24,22 @@ WeatherPulseAPI is a Django-based REST API that periodically aggregates real-tim
    docker compose up -d
    ```
 
-4. **Virtual Environment** (the Django project lives in `backend/`; run the next steps there):
+4. **Dependencies** (the Django project lives in `backend/`; run the next steps there, [uv](https://docs.astral.sh/uv/) required):
    ```bash
    cd backend
-   python -m venv venv
-   pip install -r requirements.lock
+   uv sync
    ```
+   This installs Python 3.12 if needed, creates `.venv` and installs the exact versions from `uv.lock`. Add a package with `uv add <package>`.
 
 5. **Migrations and Initial Data**:
    ```bash
-   python manage.py migrate
-   python manage.py fetch_weather
+   uv run python manage.py migrate
+   uv run python manage.py fetch_weather
    ```
 
 6. **Start Django & Celery**:
-   - Run server: `python manage.py runserver`
-   - Run Celery (Windows): `celery -A core worker -l info -P solo`
+   - Run server: `uv run python manage.py runserver`
+   - Run Celery (Windows): `uv run celery -A core worker -l info -P solo`
 
 ## API Endpoints
 
@@ -60,7 +60,7 @@ WeatherPulseAPI is a Django-based REST API that periodically aggregates real-tim
 
 ```bash
 cd backend
-python manage.py test weather
+uv run python manage.py test weather
 ```
 
 ## License
