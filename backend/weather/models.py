@@ -32,12 +32,14 @@ class WeatherMeasurement(models.Model):
 
     class Meta:
         ordering = ["-created_at"]
-        unique_together = ("station", "air_temp_date")
         constraints = [
             models.UniqueConstraint(
                 fields=["station", "air_temp_date"],
                 name="unique_station_air_temp_date",
             )
+        ]
+        indexes = [
+            models.Index(fields=["-created_at"], name="measurement_created_desc"),
         ]
 
     def __str__(self):
