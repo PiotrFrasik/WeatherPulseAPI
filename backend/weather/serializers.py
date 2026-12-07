@@ -1,3 +1,4 @@
+from django.db.models import F
 from rest_framework import serializers
 
 from .models import Station, WeatherMeasurement
@@ -7,6 +8,17 @@ class StationSerializer(serializers.ModelSerializer):
     class Meta:
         model = Station
         fields = ["id", "code", "name", "latitude", "longitude"]
+
+
+class StationDetailSerializer(StationSerializer):
+    latest = serializers.SerializerMethodField()
+
+    class Meta(StationSerializer.Meta):
+        fields = StationSerializer.Meta.fields + ["latest"]
+
+    def get_latest(self, obj):
+        measurements = obj.measurements.order_by(F("air_temp_date").desc(nulls_last=True)).first()
+        return WeatherMeasurementSerializer(measurements).data if measurements else None
 
 
 class WeatherMeasurementSerializer(serializers.ModelSerializer):
