@@ -1,4 +1,4 @@
-from django.db.models import Avg, Max, Min
+from django.db.models import Avg, F, Max, Min
 from rest_framework.filters import OrderingFilter, SearchFilter
 from rest_framework.generics import ListAPIView
 from rest_framework.response import Response
@@ -24,6 +24,19 @@ class WeatherMeasurementListView(ListAPIView):
     search_fields = ["station__name"]
     ordering_fields = ["station__name", "created_at"]
     ordering = ["-created_at"]  # Default sorting
+
+
+class LatestMeasurementListView(ListAPIView):
+    serializer_class = WeatherMeasurementSerializer
+    pagination_class = None
+
+    def get_queryset(self):
+        queryset = (
+            WeatherMeasurement.objects.select_related("station")
+            .order_by("station_id", F("air_temp_date").desc(nulls_last=True), "-created_at")
+            .distinct("station_id")
+        )
+        return queryset
 
 
 class WeatherStatsView(APIView):
