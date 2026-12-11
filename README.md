@@ -45,7 +45,10 @@ WeatherPulseAPI is a Django-based REST API that periodically aggregates real-tim
 
 - `/api/` (GET) - API Root
 - `/api/weather` (GET) - Weather measurements list
+- `/api/weather/latest/` (GET) - Latest measurement of every station
 - `/api/weather/stations/` (GET) - Weather stations list
+- `/api/weather/stations/<code>/` (GET) - Station details with its latest measurement
+- `/api/weather/stations/<code>/measurements/` (GET) - Measurements of one station from the last `hours` (default 24)
 - `/api/weather/stats/` (GET) - Aggregated weather statistics
 - `/api/schema/` (GET) - OpenAPI 3.0 schema
 - `/api/docs/` (GET) - Swagger UI documentation
