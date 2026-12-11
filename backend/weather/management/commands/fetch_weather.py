@@ -1,4 +1,4 @@
-from datetime import datetime
+from datetime import UTC, datetime
 
 import requests
 from django.core.management.base import BaseCommand
@@ -31,8 +31,8 @@ class Command(BaseCommand):
             if datatime_str is None:
                 return None
             measurement_datetime_str = datatime_str
-            # Time zone awareness
-            return make_aware(datetime.strptime(measurement_datetime_str, "%Y-%m-%d %H:%M:%S"))
+            # IMGW timestamps are UTC; set it explicitly, independent of TIME_ZONE.
+            return make_aware(datetime.strptime(measurement_datetime_str, "%Y-%m-%d %H:%M:%S"), UTC)
 
         def float_converting(data):
             """Converting str to float"""
