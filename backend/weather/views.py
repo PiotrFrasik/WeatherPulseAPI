@@ -81,7 +81,26 @@ class LatestMeasurementListView(ListAPIView):
 
 class WeatherStatsView(APIView):
     def get(self, request, *args, **kwargs):
-        stats = WeatherMeasurement.objects.aggregate(
+        queryset = WeatherMeasurement.objects.all()
+        station_code = request.query_params.get("station")
+        if station_code:
+            station = get_object_or_404(Station, code=station_code)
+            queryset = queryset.filter(station=station)
+
+        hours_value = self.request.query_params.get("hours")
+        if hours_value is not None:
+            try:
+                hours = int(hours_value)
+            except (TypeError, ValueError):  # 24*7=168h, 7 days
+                raise ValidationError({"hours": "Must be an integer between 1 and 168."})
+
+            if not 1 <= hours <= 168:
+                raise ValidationError({"hours": "Must be an integer between 1 and 168."})
+
+            cutoff = timezone.now() - timedelta(hours=hours)
+            queryset = queryset.filter(air_temp_date__gte=cutoff)
+
+        stats = queryset.aggregate(
             # Air temp
             highest_air_temp=Max("air_temp"),
             lowest_air_temp=Min("air_temp"),
@@ -93,5 +112,7 @@ class WeatherStatsView(APIView):
             # Humidity
             average_humidity=Avg("humidity"),
         )
+
+        stats["last_sync"] = WeatherMeasurement.objects.aggregate(last_sync=Max("created_at"))["last_sync"]
 
         return Response(stats)
