@@ -1,4 +1,9 @@
+from datetime import timedelta
+
 from django.db.models import Avg, F, Max, Min
+from django.shortcuts import get_object_or_404
+from django.utils import timezone
+from rest_framework.exceptions import ValidationError
 from rest_framework.filters import OrderingFilter, SearchFilter
 from rest_framework.generics import ListAPIView, RetrieveAPIView
 from rest_framework.response import Response
@@ -14,13 +19,42 @@ class StationListView(ListAPIView):
     filter_backends = [OrderingFilter, SearchFilter]
     ordering_fields = ["name"]
     ordering = ["name"]
-    search_fields = ["name"]
+
+    def get_queryset(self):
+        search_value = self.request.query_params.get("search")
+        if search_value:
+            return Station.objects.filter(name__unaccent__icontains=search_value)
+        else:
+            return Station.objects.all()
 
 
 class StationRetrieveView(RetrieveAPIView):
     queryset = Station.objects.all()
     serializer_class = StationDetailSerializer
     lookup_field = "code"
+
+
+class StationMeasurementListView(ListAPIView):
+    serializer_class = WeatherMeasurementSerializer
+    pagination_class = None
+    filter_backends = [OrderingFilter]
+    ordering_fields = ["air_temp_date"]
+    ordering = ["-air_temp_date"]
+
+    def get_queryset(self):
+        station = get_object_or_404(Station, code=self.kwargs["code"])
+        hours_value = self.request.query_params.get("hours", "24")
+
+        try:
+            hours = int(hours_value)
+        except (TypeError, ValueError):  # 24*7=168h, 7 days
+            raise ValidationError({"hours": "Must be an integer between 1 and 168."})
+
+        if not 1 <= hours <= 168:
+            raise ValidationError({"hours": "Must be an integer between 1 and 168."})
+
+        cutoff = timezone.now() - timedelta(hours=hours)
+        return WeatherMeasurement.objects.filter(station=station, air_temp_date__gte=cutoff).select_related("station")
 
 
 class WeatherMeasurementListView(ListAPIView):
