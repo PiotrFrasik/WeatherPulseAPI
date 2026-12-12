@@ -72,6 +72,7 @@ class WeatherAPITestCase(APITestCase):
             "lowest_ground_temp",
             "average_ground_temp",
             "average_humidity",
+            "last_sync",
         }
         self.assertEqual(set(response.data), expected_fields)
 

@@ -12,6 +12,22 @@ from rest_framework.views import APIView
 from .models import Station, WeatherMeasurement
 from .serializers import StationDetailSerializer, StationSerializer, WeatherMeasurementSerializer
 
+MAX_HOURS = 168  # 24 * 7 = 7 days
+
+
+def parse_hours(request, default):
+    """Return the ?hours= query param as an int in 1..MAX_HOURS, or `default` when it is absent."""
+    value = request.query_params.get("hours")
+    if value is None:
+        return default
+    try:
+        hours = int(value)
+    except ValueError:
+        hours = None
+    if hours is None or not 1 <= hours <= MAX_HOURS:
+        raise ValidationError({"hours": f"Must be an integer between 1 and {MAX_HOURS}."})
+    return hours
+
 
 class StationListView(ListAPIView):
     queryset = Station.objects.all()
@@ -43,16 +59,7 @@ class StationMeasurementListView(ListAPIView):
 
     def get_queryset(self):
         station = get_object_or_404(Station, code=self.kwargs["code"])
-        hours_value = self.request.query_params.get("hours", "24")
-
-        try:
-            hours = int(hours_value)
-        except (TypeError, ValueError):  # 24*7=168h, 7 days
-            raise ValidationError({"hours": "Must be an integer between 1 and 168."})
-
-        if not 1 <= hours <= 168:
-            raise ValidationError({"hours": "Must be an integer between 1 and 168."})
-
+        hours = parse_hours(self.request, default=24)
         cutoff = timezone.now() - timedelta(hours=hours)
         return WeatherMeasurement.objects.filter(station=station, air_temp_date__gte=cutoff).select_related("station")
 
@@ -71,8 +78,11 @@ class LatestMeasurementListView(ListAPIView):
     pagination_class = None
 
     def get_queryset(self):
+        hours = parse_hours(self.request, default=3)
+        cutoff = timezone.now() - timedelta(hours=hours)
         queryset = (
-            WeatherMeasurement.objects.select_related("station")
+            WeatherMeasurement.objects.filter(air_temp_date__gte=cutoff)
+            .select_related("station")
             .order_by("station_id", F("air_temp_date").desc(nulls_last=True), "-created_at")
             .distinct("station_id")
         )
@@ -87,16 +97,8 @@ class WeatherStatsView(APIView):
             station = get_object_or_404(Station, code=station_code)
             queryset = queryset.filter(station=station)
 
-        hours_value = self.request.query_params.get("hours")
-        if hours_value is not None:
-            try:
-                hours = int(hours_value)
-            except (TypeError, ValueError):  # 24*7=168h, 7 days
-                raise ValidationError({"hours": "Must be an integer between 1 and 168."})
-
-            if not 1 <= hours <= 168:
-                raise ValidationError({"hours": "Must be an integer between 1 and 168."})
-
+        hours = parse_hours(request, default=None)
+        if hours is not None:
             cutoff = timezone.now() - timedelta(hours=hours)
             queryset = queryset.filter(air_temp_date__gte=cutoff)
 
