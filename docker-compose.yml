@@ -1,56 +1,62 @@
 services:
-  db:
-    image: postgres:18
-    environment:
-      - POSTGRES_DB=weather_db
-      - POSTGRES_USER=weather_user
-      - POSTGRES_PASSWORD=${DB_PASSWORD:-weather_pass123}
+
+  weather-redis:
+    image: redis:7-alpine
+    container_name: redis-weather
     ports:
-      - "5433:5432"
+      - "127.0.0.1:6380:6379"
+    mem_limit: 64m
+    restart: unless-stopped
+
+  weather-db:
+    image: postgres:18
+    container_name: postgres-weather
+    mem_limit: 256m
+    env_file:
+      - .env
+    environment:
+      POSTGRES_DB: ${DB_NAME}
+      POSTGRES_USER: ${DB_USER}
+      POSTGRES_PASSWORD: ${DB_PASSWORD}
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${DB_USER} -d $${DB_NAME}"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+    ports:
+      - "127.0.0.1:5434:5432"
     volumes:
-      # Postgres 18+ keeps data in /var/lib/postgresql/18/docker, so the volume mounts the parent directory
       - postgres18_data:/var/lib/postgresql
 
-  redis:
-    image: redis:7-alpine
-    ports:
-      - "6379:6379"
-
-  web:
+  weather-web:
+    container_name: django-weather
     build: ./backend
-    command: gunicorn core.wsgi:application --bind 0.0.0.0:8000 --workers 3
     ports:
-      - "8002:8000"
-    environment:
-      - DEBUG=True
-      - SECRET_KEY=${SECRET_KEY:-django-insecure-docker-dev-key}
-      - DB_NAME=weather_db
-      - DB_USER=weather_user
-      - DB_PASSWORD=${DB_PASSWORD:-weather_pass123}
-      - DB_HOST=db
-      - DB_PORT=5432
-      - CELERY_BROKER_URL=redis://redis:6379/0
-      - CELERY_RESULT_BACKEND=redis://redis:6379/0
+      - "127.0.0.1:8003:8000"
+    restart: unless-stopped
+    mem_limit: 300m
+    env_file:
+      - .env
     depends_on:
-      - db
-      - redis
+      weather-redis:
+        condition: service_started
+      weather-db:
+        condition: service_healthy
 
   celery_worker:
     build: ./backend
-    command: celery -A core worker -l info
-    environment:
-      - DEBUG=True
-      - SECRET_KEY=${SECRET_KEY:-django-insecure-docker-dev-key}
-      - DB_NAME=weather_db
-      - DB_USER=weather_user
-      - DB_PASSWORD=${DB_PASSWORD:-weather_pass123}
-      - DB_HOST=db
-      - DB_PORT=5432
-      - CELERY_BROKER_URL=redis://redis:6379/0
-      - CELERY_RESULT_BACKEND=redis://redis:6379/0
+    command: celery -A core worker -B -l info
+    container_name: celery-weather
+    restart: unless-stopped
+    mem_limit: 200m
+    env_file:
+      - .env
     depends_on:
-      - db
-      - redis
+      weather-redis:
+        condition: service_started
+      weather-db:
+        condition: service_healthy
 
 volumes:
   postgres18_data:
+    name: weather_postgres_data
