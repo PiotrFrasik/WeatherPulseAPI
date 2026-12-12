@@ -59,4 +59,4 @@ class WeatherConvertersTestCase(TestCase):
         # We check if the correct field is still saved without any problem
         self.assertEqual(measurement.humidity, 65.0)
         # The invalid air temperature should be reported by the command
-        self.assertIn("Value error", self.out.getvalue())
+        self.assertIn("Invalid number", self.out.getvalue())
