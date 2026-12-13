@@ -46,7 +46,7 @@ services:
       weather-db:
         condition: service_healthy
 
-  celery-worker:
+  weather-celery:
     build: ./backend
     command: celery -A core worker -B --concurrency=1 -l info
     container_name: celery-weather
