@@ -9,7 +9,7 @@
 (() => {
   'use strict';
 
-  const CFG = Object.assign({ apiBase: '/api/weather', docsUrl: '/api/docs/', freshHours: 3, watched: [] }, window.WEATHERPULSE_CONFIG || {});
+  const CFG = Object.assign({ apiBase: 'api/weather', docsUrl: 'api/docs/', freshHours: 3, watched: [] }, window.WEATHERPULSE_CONFIG || {});
   const PAGE_SIZE = 50;       // station table page
   const MAX_LIMIT = 100;      // backend LimitOffsetPagination.max_limit
   const HOUR = 3600e3;
