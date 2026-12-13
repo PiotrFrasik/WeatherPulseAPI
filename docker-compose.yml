@@ -28,7 +28,7 @@ services:
     ports:
       - "127.0.0.1:${DB_HOST_PORT:-5434}:5432"
     volumes:
-      - postgres18_data:/var/lib/postgresql
+      - weather_postgres_data:/var/lib/postgresql
 
   weather-web:
     container_name: django-weather
@@ -36,7 +36,7 @@ services:
     ports:
       - "127.0.0.1:${WEB_PORT:-8001}:8000"
     restart: unless-stopped
-    command: sh -c "python manage.py migrate && python manage.py collectstatic --noinput && exec gunicorn core.wsgi:application --bind 0.0.0.0:8000 --workers 2"
+    command: sh -c "python manage.py migrate && python manage.py collectstatic --noinput && python manage.py fetch_weather && exec gunicorn core.wsgi:application --bind 0.0.0.0:8000 --workers 2"
     mem_limit: 300m
     env_file:
       - .env
@@ -46,7 +46,7 @@ services:
       weather-db:
         condition: service_healthy
 
-  celery_worker:
+  celery-worker:
     build: ./backend
     command: celery -A core worker -B --concurrency=1 -l info
     container_name: celery-weather
@@ -61,5 +61,5 @@ services:
         condition: service_healthy
 
 volumes:
-  postgres18_data:
+  weather_postgres_data:
     name: weather_postgres_data
