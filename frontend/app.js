@@ -9,7 +9,7 @@
 (() => {
   'use strict';
 
-  const CFG = Object.assign({ apiBase: 'api/weather', docsUrl: 'api/docs/', freshHours: 3, watched: [] }, window.WEATHERPULSE_CONFIG || {});
+  const CFG = Object.assign({ apiBase: 'api/weather', docsUrl: '', freshHours: 3, watched: [] }, window.WEATHERPULSE_CONFIG || {});
   const PAGE_SIZE = 50;       // station table page
   const MAX_LIMIT = 100;      // backend LimitOffsetPagination.max_limit
   const HOUR = 3600e3;
@@ -83,7 +83,9 @@
     active: undefined, chartObserver: null, renderSeq: 0,
   };
   const view = document.getElementById('view');
-  document.querySelectorAll('[data-docs]').forEach(a => { a.href = CFG.docsUrl; });
+  document.querySelectorAll('[data-docs]').forEach(a => {
+    if (CFG.docsUrl) { a.href = CFG.docsUrl; a.hidden = false; }
+  });
 
   function setSync(iso) {
     const el = document.getElementById('sync-last');
@@ -280,7 +282,7 @@
     const pts = located.map(s => {
       const x = mx(s.longitude), y = my(s.latitude);
       const cls = fresh.has(s.code) ? 'pt' : 'pt is-stale';
-      return `<g data-code="${esc(s.code)}"><rect class="pt-hit" x="${(x - 4).toFixed(1)}" y="${(y - 4).toFixed(1)}" width="8" height="8"/><rect class="${cls}" x="${(x - 1.5).toFixed(1)}" y="${(y - 1.5).toFixed(1)}" width="3" height="3"><title>${esc(displayName(s.name))}</title></rect></g>`;
+      return `<rect class="${cls}" data-code="${esc(s.code)}" x="${(x - 1.5).toFixed(1)}" y="${(y - 1.5).toFixed(1)}" width="3" height="3"/>`;
     }).join('');
     view.innerHTML = `
       <section class="page-head"><div>
@@ -320,6 +322,7 @@
         </div>
       </section>`;
     fillStationRows();
+    setupMapHover();
   }
   async function reloadStationRows() {
     const seq = ++state.listSeq;
@@ -352,10 +355,9 @@
     // While searching, emphasise the matches on the map (all of them once every page is loaded).
     const codes = new Set(state.rows.map(r => r.code));
     const complete = state.rows.length === state.rowsCount;
-    document.querySelectorAll('#pts g').forEach(g => {
-      const pt = g.querySelector('.pt');
-      pt.classList.toggle('is-dim', Boolean(q) && complete && !codes.has(g.dataset.code));
-      pt.classList.toggle('is-match', Boolean(q) && codes.has(g.dataset.code));
+    document.querySelectorAll('#pts .pt').forEach(pt => {
+      pt.classList.toggle('is-dim', Boolean(q) && complete && !codes.has(pt.dataset.code));
+      pt.classList.toggle('is-match', Boolean(q) && codes.has(pt.dataset.code));
     });
     state.active = undefined;
     setActive(null);
@@ -368,6 +370,7 @@
     if (!map) return;
     const svg = map.querySelector('svg'), cross = svg.querySelector('.crosshair'), sel = svg.querySelector('.sel'), label = map.querySelector('.map-label');
     const s = code ? (state.allStations || []).find(x => x.code === code) : null;
+    map.classList.toggle('is-pointing', Boolean(s));
     if (!s || s.latitude == null || s.longitude == null) { cross.setAttribute('visibility', 'hidden'); sel.setAttribute('visibility', 'hidden'); label.hidden = true; return; }
     document.querySelector(`#stations-body tr[data-code="${CSS.escape(code)}"]`)?.classList.add('is-active');
     const x = mx(s.longitude), y = my(s.latitude);
@@ -387,6 +390,28 @@
     if (top + label.offsetHeight > map.clientHeight) top = oy + y * k - 10 - label.offsetHeight;
     label.style.left = `${Math.max(0, left)}px`;
     label.style.top = `${Math.max(0, top)}px`;
+  }
+  // Hovering the map picks the station nearest to the pointer (within 14 px), so the 3 px dots
+  // do not have to be hit exactly; a click opens that station.
+  function setupMapHover() {
+    const svg = document.querySelector('#map svg');
+    if (!svg) return;
+    const points = (state.allStations || []).filter(s => s.latitude != null && s.longitude != null)
+      .map(s => [mx(s.longitude), my(s.latitude), s.code]);
+    const nearest = e => {
+      const r = svg.getBoundingClientRect();
+      const k = MAP_W / r.width;
+      const x = (e.clientX - r.left) * k, y = (e.clientY - r.top) * k;
+      let best = null, bestD = (14 * k) ** 2;
+      for (const [px, py, code] of points) {
+        const d = (px - x) ** 2 + (py - y) ** 2;
+        if (d < bestD) { bestD = d; best = code; }
+      }
+      return best;
+    };
+    svg.addEventListener('pointermove', e => setActive(nearest(e)));
+    svg.addEventListener('pointerleave', () => setActive(null));
+    svg.addEventListener('click', e => { const code = nearest(e); if (code) location.hash = `station-${code}`; });
   }
 
   /* ---------- Szczegóły stacji ---------- */
@@ -609,9 +634,7 @@
       return;
     }
     const row = e.target.closest('#stations-body tr[data-code]');
-    if (row && !e.target.closest('a, button')) { location.hash = `station-${row.dataset.code}`; return; }
-    const pt = e.target.closest('#pts g[data-code]');
-    if (pt) location.hash = `station-${pt.dataset.code}`;
+    if (row && !e.target.closest('a, button')) location.hash = `station-${row.dataset.code}`;
   });
   document.addEventListener('submit', e => {
     if (e.target.id !== 'dash-search') return;
@@ -625,10 +648,11 @@
     clearTimeout(searchTimer);
     searchTimer = setTimeout(() => reloadStationRows().catch(err => { view.innerHTML = errorState(err); }), 200);
   });
+  // Table rows highlight their station on the map; the map itself is handled by setupMapHover().
   view.addEventListener('mouseover', e => {
-    if (!document.getElementById('map')) return;
-    const t = e.target.closest('#stations-body tr[data-code], #pts g[data-code]');
-    setActive(t ? t.dataset.code : null);
+    if (!document.getElementById('map') || e.target.closest('#map')) return;
+    const row = e.target.closest('#stations-body tr[data-code]');
+    setActive(row ? row.dataset.code : null);
   });
   view.addEventListener('focusin', e => {
     const row = e.target.closest('#stations-body tr[data-code]');

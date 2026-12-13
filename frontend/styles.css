@@ -166,15 +166,17 @@ a.station:hover { background: var(--bg-sunken); }
 .map-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; height: 37px; padding: 0 16px; background: var(--bg-sunken); border-bottom: 1px solid var(--line); }
 .map-head span { font-family: var(--mono); font-size: 11px; letter-spacing: 0.06em; text-transform: uppercase; color: var(--ink-3); }
 .map { position: relative; padding: 20px; }
-.map svg { display: block; width: 100%; height: auto; overflow: visible; }
+.map svg { display: block; width: 100%; height: auto; overflow: visible; cursor: crosshair; }
+.map.is-pointing svg { cursor: pointer; }
 .map .land { fill: var(--bg-sunken); stroke: var(--line-strong); stroke-width: 1; stroke-linejoin: miter; }
 .map .pt { fill: var(--ink-3); }
-.map .pt-hit { fill: transparent; cursor: pointer; }
 .map .pt.is-stale { fill: var(--line-strong); }
 .map .pt.is-dim { opacity: 0.15; }
 .map .pt.is-match { fill: var(--ink); }
 .map .cross { stroke: var(--ink-3); stroke-width: 1; stroke-dasharray: 2 3; }
 .map .sel { fill: var(--ink); stroke: var(--bg); stroke-width: 2; }
+/* The highlight drawn over a station must never take the pointer away from it (that made it flicker). */
+.map .crosshair, .map .cross, .map .sel, .map .pt { pointer-events: none; }
 .map-label { position: absolute; pointer-events: none; display: flex; flex-direction: column; padding: 6px 8px; background: var(--invert-bg); color: var(--invert-ink); white-space: nowrap; font-size: 12px; line-height: 16px; }
 .map-label b { font-weight: 500; }
 .map-label span { font-family: var(--mono); font-size: 11px; color: var(--invert-ink-2); }

@@ -7,8 +7,9 @@ window.WEATHERPULSE_CONFIG = {
   // and allow that origin on the backend with django-cors-headers.
   apiBase: 'api/weather',
 
-  // Link to the Swagger UI in the top bar.
-  docsUrl: 'api/docs/',
+  // Link to the Swagger UI in the top bar, e.g. 'api/docs/'. Empty hides the link;
+  // the backend serves the docs only with DEBUG=True.
+  docsUrl: '',
 
   // A station counts as up to date when GET /latest/?hours=<freshHours> returns it.
   freshHours: 3,
