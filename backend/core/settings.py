@@ -30,9 +30,6 @@ DEBUG = env.bool("DEBUG", default=False)
 
 ALLOWED_HOSTS = env.list("ALLOWED_HOSTS", default=["localhost", "127.0.0.1"])
 
-# swagger retrieves /docs 
-FORCE_SCRIPT_NAME = env("FORCE_SCRIPT_NAME", default=None)
-
 # Application definition
 
 INSTALLED_APPS = [
