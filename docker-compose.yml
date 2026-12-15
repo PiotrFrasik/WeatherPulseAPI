@@ -14,6 +14,7 @@ services:
     image: postgres:18
     container_name: postgres-weather
     mem_limit: 256m
+    restart: unless-stopped
     env_file:
       - .env
     environment:
